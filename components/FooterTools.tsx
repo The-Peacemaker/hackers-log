@@ -65,7 +65,7 @@ export default function FooterTools() {
         const next = !root.classList.contains('dark');
         root.classList.toggle('dark', next);
         try {
-          localStorage.setItem('theme', next ? 'dark' : 'light');
+          localStorage.setItem('notebook-theme', next ? 'dark' : 'light');
         } catch {
           /* ignore */
         }

@@ -49,7 +49,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable} ${anton.variable}`}
+      className={`dark ${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable} ${anton.variable}`}
     >
       <head>
         <link rel="stylesheet" href="https://www.nerdfonts.com/assets/css/webfont.css" />
@@ -58,13 +58,20 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
         />
         <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0B0B0C" />
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
-                  var t = localStorage.getItem('theme');
-                  if (t !== 'light') document.documentElement.classList.add('dark');
+                  // Dark is the default for everyone. Light only applies when
+                  // the reader explicitly chose it via the theme toggle.
+                  var t = localStorage.getItem('notebook-theme');
+                  if (t === 'light') {
+                    document.documentElement.classList.remove('dark');
+                  } else {
+                    document.documentElement.classList.add('dark');
+                  }
                 } catch (e) {
                   document.documentElement.classList.add('dark');
                 }

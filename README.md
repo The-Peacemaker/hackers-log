@@ -58,7 +58,7 @@ The substrate currently hosts 11 primary research artifacts across 4 categories 
 - Home — full-bleed Anton name poster (`BENEDICT / CHACKO MATHEW`), publication stats ticker, writeup index with platform metadata, featured writeup-backed projects with animated specimens (`components/ProjectVisual.tsx`), field notes changelog, live IST clock, RSS link
 - Article — full-bleed Anton title, progress bar, sticky numbered TOC, copy-link, print styles, eye view counter, emoji-only reactions (🔥 👀 💡 🎯), threaded comments, tilted photo author card, prev/next navigation
 - Strictly writeups: no About page, no résumé, no portfolio/hunting-grounds sections. External links live only in the footer (GitHub, Email, RSS) and the writer's own project links.
-- Theme: **dark mode by default** when no preference is stored (`localStorage.theme` is only set when the reader toggles); warm paper light theme remains available via the header toggle or `T`
+- Theme: **dark mode by default** when no preference is stored (`localStorage.notebook-theme` is only set when the reader toggles); warm paper light theme remains available via the header toggle or `T`
 - Brand mark: quill + open book logo sourced from `public/logo-mark.png` (transparent mask) in header/footer/hero watermark with sweep + tilt hover motion; dark rounded-tile favicons generated as `app/icon.png`, `app/apple-icon.png`, `public/favicon.ico`
 - Keyboard shortcuts — `/` or `Ctrl/⌘ + K` search, `?` shortcuts, `T` theme toggle, `R` random writeup (colophon dialog included)
 
