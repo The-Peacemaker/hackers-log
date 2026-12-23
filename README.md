@@ -27,7 +27,7 @@ Three client surfaces: homepage dashboard with category-filtered post grid and t
 | Component | Implementation | Purpose |
 |---|---|---|
 | Framework | Next.js 14 (App Router) | Static site generation with incremental static regeneration |
-| Typography | Instrument Serif + Inter + JetBrains Mono | Hierarchical type system: serif for prose, mono for code |
+| Typography | Anton + Inter + JetBrains Mono (+ Instrument Serif pull-quotes) | Full-bleed display poster voice, technical sans body, mono metadata |
 | Styling | Tailwind CSS + CSS custom properties | Dark-first design system with CSS variable theming |
 | Math | KaTeX (server-side renderToString) | Zero-latency mathematical expression rendering |
 | Syntax | Shiki (dual-theme code blocks) | Syntax highlighting matching system color scheme |
@@ -38,7 +38,7 @@ Three client surfaces: homepage dashboard with category-filtered post grid and t
 
 ## POST MASS
 
-The substrate currently hosts 8 primary research artifacts across 4 categories:
+The substrate currently hosts 11 primary research artifacts across 4 categories — a writeups-only publication, no résumé or portfolio surface:
 
 **Security**
 - AGSA Velour dynact:// Intent Injection — Google VRP finding: inner-intent URI injection via exported gateway activity
@@ -47,10 +47,37 @@ The substrate currently hosts 8 primary research artifacts across 4 categories:
 - Silent Invigilator — Multi-modal exam surveillance with spatiotemporal risk accumulation (Flask, Flutter, YOLOv8, MediaPipe)
 
 **Open Source / AI**
+- LETHE — Offline zero-trust secure file exchange anchored in a wearable NFC ring (Ed25519, X25519, AES-256-GCM, cryptographic erasure; 15/15 self-tests, 15/15 attacks blocked)
+- Five Fixes Upstream — Merged fixes in Bazel, Jupyter Notebook, Pangolin, Newt and Filecoin go-f3
 - QuantFlow — Algorithmic trading system for Indian equity markets (15+ indicators, Kelly Criterion, Angel One integration)
 - Visa Status Prediction — ML pipeline for visa processing time estimation (Random Forest, R² 0.87, React + Flask on serverless)
 - Timeline: The Intelligence Explosion (2025–2027) — Eight-quarter projection with compute scaling models
 - Singularity Report — Recursive self-improvement analysis with RSI simulation, Fermi paradox taxonomy, and phase transition framework
+
+**Surface highlights**
+- Home — full-bleed Anton name poster (`BENEDICT / CHACKO MATHEW`), publication stats ticker, writeup index with platform metadata, featured writeup-backed projects with animated specimens (`components/ProjectVisual.tsx`), field notes changelog, live IST clock, RSS link
+- Article — full-bleed Anton title, progress bar, sticky numbered TOC, copy-link, print styles, eye view counter, emoji-only reactions (🔥 👀 💡 🎯), threaded comments, tilted photo author card, prev/next navigation
+- Strictly writeups: no About page, no résumé, no portfolio/hunting-grounds sections. External links live only in the footer (GitHub, Email, RSS) and the writer's own project links.
+- Theme: **dark mode by default** when no preference is stored (`localStorage.theme` is only set when the reader toggles); warm paper light theme remains available via the header toggle or `T`
+- Brand mark: quill + open book logo sourced from `public/logo-mark.png` (transparent mask) in header/footer/hero watermark with sweep + tilt hover motion; dark rounded-tile favicons generated as `app/icon.png`, `app/apple-icon.png`, `public/favicon.ico`
+- Keyboard shortcuts — `/` or `Ctrl/⌘ + K` search, `?` shortcuts, `T` theme toggle, `R` random writeup (colophon dialog included)
+
+---
+
+## ENGAGEMENT LAYER
+
+Every writeup ships with an editorial reading experience: sticky table of contents, progress bar, copy-link, print styles, reactions (Fire / Interesting / Insightful / Accurate), and threaded comments.
+
+| Surface | Implementation | Endpoint |
+|---|---|---|
+| Views | Eye counter; increments once per article per browser session | `GET / POST /api/posts/[slug]/views` |
+| Reactions | Emoji-only toggle, optimistic update, persisted per visitor in `localStorage` | `POST /api/posts/[slug]/reactions` |
+| Comments | One-level threads, optional display name, 2,000-char limit, rate limited | `POST /api/posts/[slug]/comments` |
+| Hydration | Single fetch for counts + threads (reactions and comments share one store) | `GET /api/posts/[slug]/interactions` |
+
+State is stored in `data/interactions.json` through `lib/interactions.ts` with an in-process write lock. Point `DATA_DIR` at a persistent volume in production, or set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to use Upstash Redis instead. The schema (`reactions`, `comments`) is normalized automatically on first read.
+
+All figures inside writeups are functional HTML/SVG diagrams styled by the `.fig` / `.ds-*` system in `app/globals.css` — interactive tabs, sequence traces and state inspectors are wired up in `components/InteractiveContent.tsx`. No static images are used in posts.
 
 ---
 

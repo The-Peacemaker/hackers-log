@@ -19,25 +19,107 @@ I spent three months finding out. The result is **QuantFlow** — an institution
 
 QuantFlow is not a single strategy. It is a **modular signal processing pipeline** through which market data flows, transforms through successive layers of technical and statistical analysis, and emerges as actionable trade decisions with calibrated risk parameters.
 
-```
-Market Data (yfinance/Groww/Angel One)
-    ↓
-Technical Indicator Matrix (15+ indicators)
-    ↓
-Multi-Timeframe Confluence Engine (1m, 5m, 15m, 1h)
-    ↓
-Candlestick Pattern Recognition (12 patterns)
-    ↓
-Signal Generation (Bullish/Neutral/Bearish + Confidence Score)
-    ↓
-Kelly Criterion Position Sizing
-    ↓
-Portfolio Risk Validation (Drawdown, Correlation, Exposure)
-    ↓
-Order Execution (Broker API / Paper Trade)
-    ↓
-Analytics & Logging
-```
+<div class="fig" data-tabs-root>
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-sitemap" aria-hidden="true"></span> QuantFlow &middot; signal pipeline</span>
+<span class="fig-head-meta">DAG &middot; market data &rarr; executed order</span>
+</div>
+<div class="fig-controls" role="tablist" aria-label="Pipeline stage">
+<button type="button" class="fig-btn" role="tab" data-tab="data" aria-selected="true">01 Data</button>
+<button type="button" class="fig-btn" role="tab" data-tab="indicators" aria-selected="false">02 Indicators</button>
+<button type="button" class="fig-btn" role="tab" data-tab="confluence" aria-selected="false">03 Confluence</button>
+<button type="button" class="fig-btn" role="tab" data-tab="patterns" aria-selected="false">04 Patterns</button>
+<button type="button" class="fig-btn" role="tab" data-tab="signal" aria-selected="false">05 Signal</button>
+<button type="button" class="fig-btn" role="tab" data-tab="kelly" aria-selected="false">06 Kelly</button>
+<button type="button" class="fig-btn" role="tab" data-tab="risk" aria-selected="false">07 Risk</button>
+<button type="button" class="fig-btn" role="tab" data-tab="execution" aria-selected="false">08 Execution</button>
+<button type="button" class="fig-btn" role="tab" data-tab="analytics" aria-selected="false">09 Analytics</button>
+</div>
+<div class="fig-body">
+<div class="fig-panel" data-panel="data">
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>NSE equity candles from yfinance, Groww REST, or Angel One SmartAPI WebSocket.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>01 &middot; Data ingestion</strong><small>Normalizes OHLCV across symbols and intraday frames &mdash; 1m, 5m, 15m, 1h.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Clean multi-timeframe OHLCV series ready for the indicator matrix.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="indicators" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Clean OHLCV candles across four timeframes.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>02 &middot; Indicator matrix</strong><small>15+ indicators across four layers: Trend (SMA, EMA21, VWAP) &middot; Momentum (RSI14, MACD) &middot; Volatility (ATR14, Bollinger) &middot; Volume (ratio, OBV).</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Normalized indicator matrix feeding the weighted confluence scorer.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="confluence" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Indicator readings across 1m, 5m, 15m and 1h.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>03 &middot; Multi-timeframe confluence</strong><small>1m entry precision &middot; 5m pattern formation &middot; 15m primary timeframe &middot; 1h regime override. A bearish hourly trend blocks longs regardless of lower-timeframe confidence.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Weighted confluence score with a regime filter attached.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="patterns" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Price series plus trend / support context.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>04 &middot; Candlestick engine</strong><small>12 patterns &mdash; Hammer, Morning Star, Bullish Engulfing, Three White Soldiers, Evening Star, Bearish Engulfing, Doji and more &mdash; each scored by reliability weight.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Pattern votes that join indicator signals in the confluence matrix.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="signal" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Confluence score + reliability-weighted pattern votes.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>05 &middot; Signal generation</strong><small>Combines independent modalities into Bullish / Neutral / Bearish with a calibrated confidence score.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-ok"><strong>Output</strong><small>High-conviction candidate trade &mdash; or no trade at all.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="kelly" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Historical win rate W and win/loss ratio R.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>06 &middot; Fractional Kelly</strong><small>f* = (W(R+1) &minus; 1) / R, scaled by a 0.5 fractional multiplier and normalized by ATR volatility.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Position size calibrated to edge and volatility.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="risk" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Position size + current portfolio exposure.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>07 &middot; Portfolio risk validation</strong><small>6% max daily loss &middot; 3 consecutive losses auto-disable &middot; 20% max total exposure &middot; stop 1.5&times;ATR &middot; target 2.5&times;ATR &middot; affordability check against budget.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-warn"><strong>Gate</strong><small>Order approved, downsized, or rejected before it ever reaches the broker.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="execution" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Risk-approved order.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>08 &middot; Order execution</strong><small>Angel One SmartAPI with JWT auth, order placement, position tracking and WebSocket reconnect with exponential backoff &mdash; or paper trade. Groww supplies REST quotes.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node"><strong>Output</strong><small>Filled order + live positions through the unified BrokerInterface.</small></div>
+</div>
+</div>
+<div class="fig-panel" data-panel="analytics" hidden>
+<div class="ds-row">
+<div class="ds-node"><strong>Input</strong><small>Orders, fills, equity curve and closed trades.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>09 &middot; Analytics &amp; logging</strong><small>Trade journal, drawdown, win rate and per-symbol backtest attribution &mdash; a feedback loop for recalibrating every stage upstream.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-ok"><strong>Output</strong><small>Calibrated parameters and auditable performance history.</small></div>
+</div>
+</div>
+</div>
+<div class="fig-foot">NSE equities &middot; 15+ indicators &middot; 12 candlestick patterns &middot; 4 timeframes &middot; fractional Kelly 0.5 &middot; broker-agnostic execution.</div>
+</div>
 
 Every layer is independently testable, swappable, and parameterizable. The architecture is a directed acyclic graph of transformations — not a monolithic script.
 

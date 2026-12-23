@@ -7,10 +7,10 @@ export async function GET() {
     const logs = await getAllLogs();
 
     const searchIndex = [
-      // Pages
-      { title: 'Writings & Logs', description: 'Benedict\'s notebook homepage and logs dashboard', url: '/', type: 'Page' },
-      
-      // Posts
+      // Home
+      { title: 'Writings & Field Notes', description: 'Benedict\'s notebook — every writeup and log', url: '/', type: 'Page' },
+
+      // Writeups
       ...posts.map(post => ({
         title: post.title,
         description: post.summary || `Read post under ${post.categories[0]}`,
@@ -24,7 +24,7 @@ export async function GET() {
         return {
           title: `Log Update: ${log.date}`,
           description: plainText,
-          url: '/', // Directs to homepage where logs live
+          url: '/#notes',
           type: 'Log'
         };
       })

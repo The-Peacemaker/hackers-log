@@ -1,10 +1,13 @@
 ---
-title: "Global Proxy Authenticator Credential Bleed Across Proxy Boundaries: A Deep Dive into Bazel's JVM Credential Leak"
+title: "Every Proxy Gets the Same Secret: Inside Bazel's JVM Credential Bleed"
 date: "2026-04-15"
 category: "Security"
 tags: ["Google VRP", "OSS VRP", "Bazel", "Credential Leak", "Java", "Proxy"]
 readingTime: "14 min read"
-summary: "A JVM-global Authenticator in Bazel's ProxyHelper silently caches proxy credentials on first use and reuses them for ALL proxy endpoints in the same process — regardless of host, port, or realm. Demonstrated with a Proof of Concept, code-level analysis, and six real-world attack vectors that do not require TLS certificate installation."
+platform: "Google OSS VRP"
+reward: "Patch Reward"
+severity: "Credential leak"
+summary: "A JVM-global Authenticator in Bazel's ProxyHelper silently caches proxy credentials on first use and reuses them for ALL proxy endpoints in the same process - regardless of host, port, or realm. Demonstrated with a Proof of Concept, code-level analysis, and six real-world attack vectors that do not require TLS certificate installation."
 ---
 
 On April 15th, 2026, at 00:19 UTC, I opened a terminal and typed:
@@ -86,6 +89,48 @@ getRequestingPrompt()  // Which authentication realm?
 
 The result: **any proxy endpoint** that Bazel connects to after the authenticator is installed receives the credentials that were configured for the **first** proxy endpoint. The first caller's credentials bleed to every subsequent caller.
 
+<div class="fig bzl-lab" data-bazel-lab data-state="idle">
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-flask_outline" aria-hidden="true"></span> Credential bleed lab &middot; live simulation</span>
+<span class="fig-head-meta">java.net.Authenticator &middot; one JVM &middot; synthetic trace</span>
+</div>
+<div class="fig-body">
+<div class="bzl-controls">
+<div class="bzl-routes" role="group" aria-label="Choose proxy route">
+<button type="button" class="fig-btn is-active" data-bzl-route="a" aria-pressed="true">Route via Proxy-A &middot; proxy-a.corp.com:8080</button>
+<button type="button" class="fig-btn" data-bzl-route="b" aria-pressed="false">Route via Proxy-B &middot; proxy-b.attacker.com:8443</button>
+</div>
+<label class="bzl-toggle"><input type="checkbox" data-bzl-scope> <span class="bzl-toggle-title">Host:port scoping</span><em data-bzl-scope-label>OFF &mdash; JVM-global closure (vulnerable)</em></label>
+</div>
+<div class="bzl-grid">
+<div class="bzl-panel">
+<div class="ds-kicker">01 &middot; JVM authenticator state</div>
+<div class="bzl-cache">
+<div class="bzl-entry"><span>guard</span><b data-bzl-guard>authenticatorSet = false</b></div>
+<div class="bzl-entry"><span>scope</span><b data-bzl-scope-val>&mdash;</b></div>
+<div class="bzl-entry"><span>user</span><b data-bzl-user>&mdash;</b></div>
+<div class="bzl-entry"><span>pass</span><b data-bzl-pass>&mdash;</b></div>
+<div class="bzl-entry"><span>answer</span><b data-bzl-answer>&mdash;</b></div>
+</div>
+<div class="bzl-actions">
+<button type="button" class="fig-btn is-primary" data-bzl-step="boot">1 &middot; installAuthenticator(Proxy-A)</button>
+<button type="button" class="fig-btn" data-bzl-step="request" disabled>2 &middot; open CONNECT</button>
+<button type="button" class="fig-btn" data-bzl-reset>Reset JVM</button>
+</div>
+</div>
+<div class="bzl-panel">
+<div class="ds-kicker">02 &middot; raw wire &middot; plain TCP before TLS</div>
+<pre class="ds-code bzl-wire" data-bzl-wire>idle — no connection attempted</pre>
+</div>
+</div>
+<div class="bzl-verdict" data-bzl-verdict data-kind="idle">
+<span class="bzl-verdict-tag" data-bzl-verdict-tag>STANDBY</span>
+<p data-bzl-verdict-text>Pick a route, install the authenticator, then open a CONNECT request. Watch who receives the credentials.</p>
+</div>
+</div>
+<div class="fig-foot">Modelled on ProxyHelper.installAuthenticator() and getPasswordAuthentication(). The Base64 shown is the real encoding of CorpUser:SuperSecretCorpPass123! from the proof of concept.</div>
+</div>
+
 ---
 
 ## The Proof: How to Verify in 30 Seconds
@@ -136,14 +181,24 @@ During the disclosure process, Google's initial response characterized this find
 
 When Bazel downloads via HTTPS through an HTTP proxy, the exchange follows this sequence:
 
-```
-Step 1:  Bazel ──TCP CONNECT───────────────────────────► Proxy
-Step 2:  Bazel ──CONNECT host:443──────────────────────► Proxy      (PLAINTEXT)
-Step 3:  Proxy  ──407 Proxy Authentication Required────► Bazel     (PLAINTEXT)
-Step 4:  Bazel  ──CONNECT + Proxy-Authorization────────► Proxy      *** CREDENTIALS *** (PLAINTEXT)
-Step 5:  Proxy  ──200 Connection Established───────────► Bazel     (PLAINTEXT)
-Step 6:  Bazel  ──TLS ClientHello─────────────────────► Target    (through tunnel, encrypted)
-```
+<div class="fig">
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-lan_connect" aria-hidden="true"></span> What crosses the wire &middot; proxy auth happens before TLS</span>
+<span class="fig-head-meta">plain TCP &middot; CONNECT tunnel</span>
+</div>
+<div class="fig-body">
+<div class="ds-seq">
+<div class="ds-seq-row"><span class="step">01</span><span class="msg">Bazel <span class="arrow">&rarr;</span> Proxy &nbsp; TCP connect</span><span class="ds-pill">plain</span></div>
+<div class="ds-seq-row"><span class="step">02</span><span class="msg">Bazel <span class="arrow">&rarr;</span> Proxy &nbsp; <code>CONNECT download.bazel.io:443</code></span><span class="ds-pill">plain</span></div>
+<div class="ds-seq-row"><span class="step">03</span><span class="msg">Proxy <span class="arrow">&rarr;</span> Bazel &nbsp; <code>407 Proxy Authentication Required</code></span><span class="ds-pill warn">challenge</span></div>
+<div class="ds-seq-row is-danger"><span class="step">04</span><span class="msg">Bazel <span class="arrow">&rarr;</span> Proxy &nbsp; <code>CONNECT + Proxy-Authorization: Basic &hellip;</code> &mdash; credentials in plaintext</span><span class="ds-pill bad">leak point</span></div>
+<div class="ds-seq-row"><span class="step">05</span><span class="msg">Proxy <span class="arrow">&rarr;</span> Bazel &nbsp; <code>200 Connection Established</code></span><span class="ds-pill ok">tunnel</span></div>
+<div class="ds-seq-row is-ok"><span class="step">06</span><span class="msg">Bazel <span class="arrow">&rarr;</span> Target &nbsp; TLS ClientHello &mdash; inside the tunnel, encrypted</span><span class="ds-pill ok">encrypted</span></div>
+</div>
+<p class="ds-caption"><strong>Step 4 is the whole game.</strong> The credentials travel before any TLS handshake with the target. RFC 7235 puts proxy authentication in the HTTP CONNECT exchange, so there is no certificate to forge and no HTTPS interception required.</p>
+</div>
+<div class="fig-foot">Synthetic trace of the exchange described in the report. The proxy credential is the only secret on the wire, and it is in cleartext by protocol design.</div>
+</div>
 
 The proxy credentials are transmitted at **Step 4**, over a **plain TCP connection**. The TLS handshake with the target server occurs at **Step 6** — after the tunnel is established, inside the encrypted tunnel. An attacker intercepting TCP traffic between Bazel and the proxy sees the credentials in plaintext. No TLS certificate is ever presented to Bazel by the proxy during authentication.
 
@@ -203,18 +258,28 @@ Additional hardening measures:
 
 ## The Disclosure Timeline
 
-| Date | Event |
-|---|---|
-| Apr 15, 00:19 | Initial report submitted to Google OSS VRP |
-| Apr 15, 00:52 | Automated acknowledgment — "not enough details" |
-| Apr 15, 00:57 | Corrected PoC uploaded |
-| Apr 16, 00:19 | Report closed — "not enough details" |
-| Apr 16, 11:00 | Comprehensive rebuttal submitted with video PoC, code analysis, and drive folder with evidence |
-| Apr 17, 19:02 | **Triaged** — vulnerability accepted as valid |
-| May 11 | Status inquiry |
-| Jun 4, 00:38 | Report closed — "intercepting HTTPS requires forged certificate, not exploitable" |
-| Jun 4, 10:31 | Detailed rebuttal submitted: explained proxy auth happens before TLS, enumerated six attack vectors requiring no TLS certificate |
-| Jun 4, 14:19 | **Re-triaged** — vulnerability re-accepted after rebuttal |
+<div class="fig bzl-timeline-fig">
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-timeline_clock_outline" aria-hidden="true"></span> Disclosure thread &middot; report &rarr; rebuttal &rarr; re-triage &rarr; patch</span>
+<span class="fig-head-meta">Google OSS VRP &middot; Apr 15 &rarr; Jun 4</span>
+</div>
+<div class="fig-body">
+<ol class="bzl-timeline">
+<li class="is-muted"><div class="bzl-when"><time>Apr 15 &middot; 00:19</time><span>Day 0</span></div><div class="bzl-what"><strong>Report submitted</strong><span>Bazel ProxyHelper credential bleed &mdash; initial PoC to Google OSS VRP.</span></div></li>
+<li class="is-muted"><div class="bzl-when"><time>Apr 15 &middot; 00:52</time><span>+33 min</span></div><div class="bzl-what"><strong>Automated acknowledgment</strong><span>&ldquo;Not enough details&rdquo; &mdash; corrected PoC uploaded at 00:57.</span></div></li>
+<li class="is-bad"><div class="bzl-when"><time>Apr 16 &middot; 00:19</time><span>Day 1</span></div><div class="bzl-what"><strong>Report closed</strong><span>&ldquo;Not enough details&rdquo; &mdash; no technical review yet.</span></div></li>
+<li class="is-accent"><div class="bzl-when"><time>Apr 16 &middot; 11:00</time><span>+11 h</span></div><div class="bzl-what"><strong>Comprehensive rebuttal</strong><span>Video PoC, code-level analysis, evidence drive.</span></div></li>
+<li class="is-ok"><div class="bzl-when"><time>Apr 17 &middot; 19:02</time><span>Day 2</span></div><div class="bzl-what"><strong>Triaged &mdash; accepted as valid</strong><span>Vulnerability confirmed by the vendor.</span></div></li>
+<li class="is-muted"><div class="bzl-when"><time>May 11</time><span>Day 26</span></div><div class="bzl-what"><strong>Status inquiry</strong><span>Waiting on triage outcome.</span></div></li>
+<li class="is-bad"><div class="bzl-when"><time>Jun 4 &middot; 00:38</time><span>Day 50</span></div><div class="bzl-what"><strong>Closed again</strong><span>&ldquo;Intercepting HTTPS requires a forged certificate, not exploitable.&rdquo;</span></div></li>
+<li class="is-accent"><div class="bzl-when"><time>Jun 4 &middot; 10:31</time><span>+10 h</span></div><div class="bzl-what"><strong>Second rebuttal</strong><span>Proxy auth happens before TLS; six attack vectors need no certificate.</span></div></li>
+<li class="is-ok"><div class="bzl-when"><time>Jun 4 &middot; 14:19</time><span>+3 h 48 m</span></div><div class="bzl-what"><strong>Re-triaged &mdash; accepted</strong><span>Vulnerability re-accepted after rebuttal.</span></div></li>
+<li class="is-ok"><div class="bzl-when"><time>Patch</time><span>Upstream</span></div><div class="bzl-what"><strong>PR #29736 &mdash; merged</strong><span>Host:port-keyed credential map, +35 / &minus;8 lines, 38 CI checks green. Commit dc50161.</span></div></li>
+<li class="is-reward"><div class="bzl-when"><time>Reward</time><span>OSS VRP</span></div><div class="bzl-what"><strong>Google Patch Reward</strong><span>OSS VRP tracker 502632524.</span></div></li>
+</ol>
+</div>
+<div class="fig-foot">Dates and quotes from the disclosure thread. Patch and reward entries reflect the merged commit and OSS VRP tracker.</div>
+</div>
 
 The two-month arc from initial submission to final triage is a case study in the epistemic gap between security researchers and vendor triage teams. The initial rejection cited HTTPS interception as a prerequisite — a misunderstanding of how proxy authentication works at the protocol level. The rebuttal required explaining that RFC 7235 proxy authentication occurs over plain TCP before any TLS handshake, which means the credentials are visible to anyone on the network path between the client and the proxy.
 

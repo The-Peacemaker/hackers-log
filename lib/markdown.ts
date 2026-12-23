@@ -18,6 +18,10 @@ export interface PostData {
   tags: string[];
   readingTime: string;
   summary: string;
+  platform?: string;
+  reward?: string;
+  severity?: string;
+  featured?: boolean;
   contentHtml: string;
   toc: { id: string; text: string; level: number }[];
 }
@@ -35,6 +39,7 @@ export interface ProjectData {
   date: string;
   category: string;
   tags: string[];
+  visual?: string;
   link?: string;
   github?: string;
 }
@@ -45,7 +50,12 @@ async function getShiki() {
   if (!shikiHighlighter) {
     shikiHighlighter = await getSingletonHighlighter({
       themes: ['github-light', 'github-dark'],
-      langs: ['typescript', 'javascript', 'rust', 'go', 'html', 'css', 'http', 'shell', 'json', 'bash']
+      langs: [
+        'typescript', 'javascript', 'jsx', 'tsx', 'rust', 'go', 'python',
+        'java', 'c', 'cpp', 'html', 'css', 'http', 'shell', 'bash',
+        'json', 'sql', 'xml', 'yaml', 'markdown', 'diff', 'dockerfile',
+        'kotlin', 'dart', 'ini', 'text'
+      ]
     });
   }
   return shikiHighlighter;
@@ -114,22 +124,24 @@ async function parseAndHighlight(markdownContent: string): Promise<{ html: strin
         const lightHtml = highlighter.codeToHtml(code, { lang, theme: 'github-light' });
         const darkHtml = highlighter.codeToHtml(code, { lang, theme: 'github-dark' });
         
-        // Wrap in a layout with light/dark variants hidden/shown via tailwind
+        // Wrap in a light/dark Shiki layout with a styled header + copy button
         return `
-          <div class="relative group my-6 border border-border rounded-lg overflow-hidden font-mono text-sm leading-relaxed">
-            <div class="flex items-center justify-between px-4 py-2 border-b border-border bg-background text-[11px] text-secondary-foreground uppercase tracking-widest font-mono">
-              <span>${lang}</span>
-              <button 
-                class="copy-code-btn transition-colors hover:text-foreground flex items-center" 
+          <div class="code-block">
+            <div class="code-head">
+              <span class="code-lang">${lang}</span>
+              <button
+                type="button"
+                class="copy-code-btn"
                 data-code="${encodeURIComponent(code)}"
+                aria-label="Copy ${lang} code"
               >
-                <span class="nf nf-fa-copy mr-1"></span>Copy
+                <span class="nf nf-fa-copy" aria-hidden="true"></span>Copy
               </button>
             </div>
-            <div class="shiki-light dark:hidden p-4 overflow-x-auto bg-[#FAFAF8]">
+            <div class="code-body code-light">
               ${lightHtml}
             </div>
-            <div class="shiki-dark hidden dark:block p-4 overflow-x-auto bg-[#0d1117]">
+            <div class="code-body code-dark">
               ${darkHtml}
             </div>
           </div>
@@ -176,6 +188,10 @@ export async function getPostBySlug(slug: string): Promise<PostData> {
     tags: data.tags || [],
     readingTime: data.readingTime || '5 min read',
     summary: data.summary || '',
+    platform: data.platform || undefined,
+    reward: data.reward || undefined,
+    severity: data.severity || undefined,
+    featured: Boolean(data.featured),
     contentHtml: html,
     toc
   };
@@ -205,7 +221,11 @@ export async function getAllPosts(): Promise<Omit<PostData, 'contentHtml' | 'toc
           categories,
           tags: data.tags || [],
           readingTime: data.readingTime || '5 min read',
-          summary: data.summary || ''
+          summary: data.summary || '',
+          platform: data.platform || undefined,
+          reward: data.reward || undefined,
+          severity: data.severity || undefined,
+          featured: Boolean(data.featured)
         };
       })
   );

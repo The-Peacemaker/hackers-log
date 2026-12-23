@@ -192,6 +192,41 @@ Key design decisions:
 - **Deterministic inference.** The same input always produces the same output — critical for auditability in a regulatory-adjacent domain.
 - **Mock fallback.** If the backend is unreachable, the frontend falls back to a client-side mock mode using pre-computed baseline averages, ensuring the demo never shows an error state.
 
+<div class="fig" data-tabs-root>
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-graph" aria-hidden="true"></span> One prediction &middot; request lifecycle</span>
+<span class="fig-head-meta">12 features &rarr; predicted_days + confidence</span>
+</div>
+<div class="fig-controls" role="tablist" aria-label="Request path">
+<button type="button" class="fig-btn" role="tab" data-tab="live" aria-selected="true">01 &middot; Live inference</button>
+<button type="button" class="fig-btn" role="tab" data-tab="mock" aria-selected="false">02 &middot; Mock fallback</button>
+</div>
+<div class="fig-body">
+<div class="fig-panel" data-panel="live">
+<div class="ds-seq">
+<div class="ds-seq-row"><span class="step">01</span><span class="msg">React form captures 12 features &mdash; continent, education, job experience, employer size, founding year, region, prevailing wage, wage unit, full-time, filing month &hellip;</span><span class="ds-pill">input</span></div>
+<div class="ds-seq-row"><span class="step">02</span><span class="msg">POST /api/predict <span class="arrow">&rarr;</span> Flask serverless function on Vercel</span><span class="ds-pill">transport</span></div>
+<div class="ds-seq-row is-accent"><span class="step">03</span><span class="msg">engineer_features(data) <span class="arrow">&rarr;</span> scaler.transform(features)</span><span class="ds-pill accent">preprocess</span></div>
+<div class="ds-seq-row is-accent"><span class="step">04</span><span class="msg">RandomForestRegressor.predict <span class="arrow">&rarr;</span> predicted_days + confidence_score</span><span class="ds-pill accent">inference</span></div>
+<div class="ds-seq-row"><span class="step">05</span><span class="msg">Response also carries trend_forecast (3 months) + regional_comparison against Asia / Europe / North America averages</span><span class="ds-pill">explain</span></div>
+<div class="ds-seq-row is-ok"><span class="step">06</span><span class="msg">GaugeChart &middot; ConfidenceBadge &middot; TrendChart &middot; RegionalComparison render; history stays in browser localStorage</span><span class="ds-pill ok">render</span></div>
+</div>
+<p class="ds-caption"><strong>Deterministic by design:</strong> the same input always yields the same output. The model and scaler load lazily and stay cached across warm serverless invocations.</p>
+</div>
+<div class="fig-panel" data-panel="mock" hidden>
+<div class="ds-row">
+<div class="ds-node is-warn"><strong>Backend unreachable</strong><small>Network error, cold-start timeout, or offline demo.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-accent"><strong>Client-side mock mode</strong><small>Falls back to pre-computed baseline averages on the same feature schema.</small></div>
+<span class="ds-arrow">&rarr;</span>
+<div class="ds-node is-ok"><strong>Same chart surfaces</strong><small>The demo never shows an error state &mdash; every panel still renders a populated prediction.</small></div>
+</div>
+<div class="ds-note" style="margin-top:0.85rem"><strong>Trade-off:</strong> mock numbers are baselines, not model inference. They keep the interface explorable while making clear that no server call succeeded.</div>
+</div>
+</div>
+<div class="fig-foot">25,480 historical records &middot; 12 features &middot; Random Forest regression &middot; R&sup2; 0.87.</div>
+</div>
+
 ### Deployment Topology
 
 | Layer | Platform | Configuration |

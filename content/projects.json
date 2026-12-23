@@ -1,50 +1,46 @@
 [
   {
-    "id": "algotrade",
-    "title": "QuantFlow",
-    "description": "An institutional-grade algorithmic trading system for Indian equity markets with 15+ technical indicators, multi-timeframe confluence, Kelly Criterion risk management, and Angel One SmartAPI integration.",
-    "date": "July 2026",
-    "category": "Open Source",
-    "tags": ["Python", "Quantitative Finance", "NSE", "Machine Learning"],
-    "link": "/blog/quantflow",
-    "github": "https://github.com/The-Peacemaker/Algo-Trade"
-  },
-  {
-    "id": "bazel-credential-bleed",
-    "title": "Bazel ProxyHelper Credential Bleed",
-    "description": "A JVM-global Authenticator in Bazel's ProxyHelper leaks proxy credentials across proxy boundaries — CWE-522 finding reported to Google OSS VRP.",
-    "date": "April 2026",
-    "category": "Security",
-    "tags": ["Google VRP", "Bazel", "Credential Leak", "Java"],
-    "link": "/blog/bazel-credential-bleed",
-    "github": "https://github.com/bazelbuild/bazel"
-  },
-  {
-    "id": "sandbox",
-    "title": "Linux Kernel Process Sandbox",
-    "description": "A custom kernel-level security module implementing lightweight sandboxing, syscall auditing, and chroot-like filesystem isolation.",
-    "date": "May 2026",
-    "category": "Computer Science",
-    "tags": ["C", "Linux Kernel", "Security"],
-    "github": "https://github.com/benedii/kernel-sandbox"
-  },
-  {
-    "id": "minicpu",
-    "title": "MiniCPU & Assembler",
-    "description": "A complete 16-bit virtual CPU simulator with registers, custom instruction set architecture (ISA), assembler compiler, and memory-mapped graphics screen.",
-    "date": "April 2026",
-    "category": "Computer Science",
-    "tags": ["TypeScript", "Hardware Simulation", "Compiler"],
-    "github": "https://github.com/benedii/minicpu"
+    "id": "lethe",
+    "title": "LETHE",
+    "visual": "lethe",
+    "description": "Offline zero-trust file exchange anchored in a wearable NFC ring. One tap derives the key; one view destroys it.",
+    "date": "2026 — Present",
+    "category": "Cryptography",
+    "tags": ["Ed25519", "X25519", "AES-256-GCM", "NFC", "Zero-Trust", "Python"],
+    "link": "/blog/lethe-cryptographic-erasure",
+    "github": "https://github.com/The-Peacemaker/Project_LETHE"
   },
   {
     "id": "sentinelmesh",
-    "title": "SentinelMesh Platform",
-    "description": "Autonomous infrastructure monitoring fabric ingesting telemetry over Kafka, detecting anomalies with Isolation Forest ML, correlating incidents across a sliding window, and executing simulated self-healing workflows — all served through a real-time SSE dashboard.",
+    "title": "SentinelMesh",
+    "visual": "sentinelmesh",
+    "description": "Kafka-driven Spring Boot services + Isolation Forest anomalies correlated into incidents in under ten seconds.",
     "date": "July 2026",
-    "category": "Open Source",
-    "tags": ["Distributed Systems", "Kafka", "gRPC", "Machine Learning", "DevOps"],
+    "category": "Distributed Systems",
+    "tags": ["Spring Boot", "Kafka", "gRPC", "Isolation Forest", "Redis", "PostgreSQL"],
     "link": "/blog/sentinelmesh",
     "github": "https://github.com/The-Peacemaker/sentinel-mesh-platform"
+  },
+  {
+    "id": "silent-invigilator",
+    "title": "Silent Invigilator",
+    "visual": "invigilator",
+    "description": "Real-time exam surveillance fusing YOLOv8, MediaPipe gaze and 3D head pose into a temporal risk score.",
+    "date": "June 2026",
+    "category": "Computer Vision",
+    "tags": ["YOLOv8", "MediaPipe", "OpenCV", "Flask", "Socket.IO", "Flutter"],
+    "link": "/blog/silent-invigilator",
+    "github": "https://github.com/The-Peacemaker/Silent-Invigilator"
+  },
+  {
+    "id": "quantflow",
+    "title": "QuantFlow",
+    "visual": "quantflow",
+    "description": "Algorithmic trading for Indian equities — 15+ indicators, multi-timeframe confluence, Kelly sizing, Angel One.",
+    "date": "July 2026",
+    "category": "Open Source",
+    "tags": ["Python", "Quantitative Finance", "NSE", "Kelly Criterion", "Angel One"],
+    "link": "/blog/quantflow",
+    "github": "https://github.com/The-Peacemaker/Algo-Trade"
   }
 ]

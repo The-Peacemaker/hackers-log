@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
 
 interface SearchItem {
   title: string;
@@ -26,163 +25,143 @@ export default function CommandPalette({ isOpen, onClose }: CommandPaletteProps)
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Load search index
   useEffect(() => {
-    if (isOpen) {
-      setLoading(true);
-      fetch('/api/search')
-        .then(res => res.json())
-        .then(data => {
-          if (Array.isArray(data)) {
-            setItems(data);
-            setFiltered(data);
-          }
-          setLoading(false);
-        })
-        .catch(() => {
-          setLoading(false);
-        });
-      
-      // Focus input
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-      
-      // Prevent background scrolling
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-      setQuery('');
-      setSelectedIndex(0);
-    }
+    if (!isOpen) return;
+    setLoading(true);
+    setQuery('');
+    setSelectedIndex(0);
+    fetch('/api/search')
+      .then(res => res.json())
+      .then((data: SearchItem[]) => {
+        if (Array.isArray(data)) {
+          setItems(data);
+          setFiltered(data);
+        }
+      })
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 40);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.clearTimeout(focusTimer);
+    };
   }, [isOpen]);
 
-  // Filter items
   useEffect(() => {
     if (!query) {
       setFiltered(items);
     } else {
       const q = query.toLowerCase();
-      const matches = items.filter(
-        item =>
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.type.toLowerCase().includes(q)
+      setFiltered(
+        items.filter(item =>
+          [item.title, item.description, item.type].some(v => v.toLowerCase().includes(q))
+        )
       );
-      setFiltered(matches);
     }
     setSelectedIndex(0);
   }, [query, items]);
 
-  // Key handlers
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
+  const handleSelect = useCallback(
+    (item: SearchItem) => {
+      router.push(item.url);
+      onClose();
+    },
+    [router, onClose]
+  );
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex(prev => (prev + 1) % Math.max(1, filtered.length));
+        setSelectedIndex(prev => (filtered.length ? (prev + 1) % filtered.length : 0));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedIndex(prev => (prev - 1 + filtered.length) % Math.max(1, filtered.length));
+        setSelectedIndex(prev =>
+          filtered.length ? (prev - 1 + filtered.length) % filtered.length : 0
+        );
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (filtered[selectedIndex]) {
-          handleSelect(filtered[selectedIndex]);
-        }
+        if (filtered[selectedIndex]) handleSelect(filtered[selectedIndex]);
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, filtered, selectedIndex]);
+  }, [isOpen, filtered, selectedIndex, onClose, handleSelect]);
 
-  const handleSelect = (item: SearchItem) => {
-    router.push(item.url);
-    onClose();
-  };
-
-  // Scroll active item into view
   useEffect(() => {
-    const activeEl = listRef.current?.children[selectedIndex] as HTMLElement;
-    if (activeEl) {
-      activeEl.scrollIntoView({ block: 'nearest' });
-    }
+    const activeEl = listRef.current?.children[selectedIndex] as HTMLElement | undefined;
+    activeEl?.scrollIntoView({ block: 'nearest' });
   }, [selectedIndex]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-background/40 command-palette-backdrop">
-      <div 
-        className="fixed inset-0" 
-        onClick={onClose} 
-      />
-      
-      <div className="w-full max-w-2xl bg-background border border-border rounded-lg shadow-2xl overflow-hidden relative z-10 flex flex-col max-h-[500px]">
-        {/* Input area */}
-        <div className="flex items-center px-4 py-3 border-b border-border space-x-3">
-          <Search className="w-5 h-5 text-secondary-foreground" />
+    <div
+      className="palette-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search writings"
+      onMouseDown={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="palette">
+        <div className="palette-input-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
           <input
             ref={inputRef}
             type="text"
-            placeholder="Type a command or search..."
+            className="palette-input"
+            placeholder="Search writeups and field notes…"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            className="w-full bg-transparent border-0 outline-none text-foreground placeholder:text-secondary-foreground text-sm focus:ring-0"
+            aria-label="Search query"
           />
-          <button 
-            onClick={onClose}
-            className="text-[10px] uppercase border border-border px-1.5 py-0.5 rounded text-secondary-foreground hover:text-foreground"
-          >
+          <button type="button" className="palette-esc" onClick={onClose}>
             Esc
           </button>
         </div>
 
-        {/* Results */}
-        <div 
-          ref={listRef}
-          className="overflow-y-auto flex-1 p-2 no-scrollbar"
-        >
+        <div className="palette-list" ref={listRef} role="listbox">
           {loading ? (
-            <div className="py-12 text-center text-sm text-secondary-foreground">
-              Building index...
-            </div>
+            <div className="palette-empty">Building index…</div>
           ) : filtered.length === 0 ? (
-            <div className="py-12 text-center text-sm text-secondary-foreground">
-              No results found for "{query}"
-            </div>
+            <div className="palette-empty">No results for &ldquo;{query}&rdquo;</div>
           ) : (
-            filtered.map((item, index) => {
-              const isSelected = index === selectedIndex;
-              return (
-                <div
-                  key={item.url + item.title}
-                  onClick={() => handleSelect(item)}
-                  className={`flex items-start justify-between px-4 py-3 rounded-md cursor-pointer transition-colors ${
-                    isSelected 
-                      ? 'bg-border/50 text-foreground' 
-                      : 'text-secondary-foreground hover:bg-border/20 hover:text-foreground'
-                  }`}
-                >
-                  <div className="flex flex-col space-y-0.5 pr-4">
-                    <span className="text-sm font-medium text-foreground">
-                      {item.title}
-                    </span>
-                    <span className="text-xs line-clamp-1 text-secondary-foreground">
-                      {item.description}
-                    </span>
-                  </div>
-                  <span className="text-[10px] uppercase tracking-wider font-mono border border-border/80 px-1.5 py-0.5 rounded bg-background shrink-0 mt-0.5">
-                    {item.type}
-                  </span>
-                </div>
-              );
-            })
+            filtered.map((item, index) => (
+              <div
+                key={`${item.url}-${item.title}`}
+                role="option"
+                aria-selected={index === selectedIndex}
+                className={`palette-item ${index === selectedIndex ? 'is-active' : ''}`}
+                onMouseEnter={() => setSelectedIndex(index)}
+                onClick={() => handleSelect(item)}
+              >
+                <span className="palette-item-main">
+                  <span className="palette-item-title">{item.title}</span>
+                  <span className="palette-item-desc">{item.description}</span>
+                </span>
+                <span className="palette-item-type">{item.type}</span>
+              </div>
+            ))
           )}
+        </div>
+
+        <div className="palette-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+          <span><kbd>esc</kbd> close</span>
         </div>
       </div>
     </div>

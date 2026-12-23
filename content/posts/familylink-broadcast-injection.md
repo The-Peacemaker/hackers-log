@@ -4,6 +4,8 @@ date: "2026-05-26"
 category: "Security"
 tags: ["Google VRP", "Android", "BroadcastReceiver", "Mobile Security", "Bug Bounty", "GNP SDK"]
 readingTime: "12 min read"
+platform: "Google Mobile VRP"
+severity: "CVSS 6.1 · Medium"
 summary: "A production APK containing an exported, permission-less debug BroadcastReceiver from the GNP SDK's internal.debug namespace — 10 actions (3 hidden) providing read, write, delete, and sync access to GrowthKit state, gated only by a server-configurable Phenotype flag."
 ---
 
@@ -31,7 +33,56 @@ Let me describe what this receiver actually exposes, because the surface area is
 
 The broadcast receiver handles seven manifest-declared actions and three hidden actions, organized into four operational categories:
 
-### Read Surface — Confidentiality
+<div class="fig" data-tabs-root>
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-broadcast" aria-hidden="true"></span> TestingToolsBroadcastReceiver &middot; action surface</span>
+<span class="fig-head-meta">exported &middot; no permission &middot; 10 actions</span>
+</div>
+<div class="fig-controls" role="tablist" aria-label="Action category">
+<button type="button" class="fig-btn" role="tab" data-tab="read" aria-selected="true">Read &middot; 4</button>
+<button type="button" class="fig-btn" role="tab" data-tab="write" aria-selected="false">Write &amp; sync &middot; 3</button>
+<button type="button" class="fig-btn" role="tab" data-tab="destroy" aria-selected="false">Destroy &middot; 3</button>
+<button type="button" class="fig-btn" role="tab" data-tab="hidden" aria-selected="false">Manifest vs switch</button>
+</div>
+<div class="fig-body">
+<div class="fig-panel" data-panel="read">
+<dl class="ds-kv">
+<dt><code>GET_REGISTRATION_STATE</code></dt><dd>FCM registration status codes + environment identifier strings. <span class="ds-pill ok">string extras</span></dd>
+<dt><code>FETCH_PROMOTIONS</code></dt><dd>Raw serialized promotion / campaign protobufs (<code>eca</code> / <code>ebw</code>), returned as <code>byte[]</code>. <span class="ds-pill ok">declared</span></dd>
+<dt><code>FETCH_EVAL_RESULTS</code></dt><dd>Raw A/B evaluation protobufs (<code>ebz</code>) &mdash; the complete experiment state at the persistence boundary. <span class="ds-pill ok">declared</span></dd>
+<dt><code>FETCH_COUNTERS</code></dt><dd>Analytics counters + visual element data (<code>eby</code> / <code>ecc</code>). <span class="ds-pill bad">hidden</span></dd>
+</dl>
+<p class="ds-caption">These are not summaries or redacted views. They are the bytes Flow <code>PromotionStore</code> and <code>EvaluationResultStore</code> keep on disk.</p>
+</div>
+<div class="fig-panel" data-panel="write" hidden>
+<dl class="ds-kv">
+<dt><code>ADD_PROMO</code></dt><dd>Deserializes attacker-controlled <code>jht</code> protobuf bytes from the <code>proto</code> extra and persists them via <code>PromotionStore</code>. Survives restarts; eligible for backend sync.</dd>
+<dt><code>ADD_PREVIEW_PROMO</code></dt><dd>Second write path taking attacker-supplied protobuf bytes through the same <code>proto</code> extra. <span class="ds-pill warn">write</span></dd>
+<dt><code>SYNC</code></dt><dd>Triggers backend synchronisation &mdash; the bridge from local injected state toward the server. <span class="ds-pill accent">integrity &rarr; server</span></dd>
+</dl>
+<div class="ds-note" style="margin-top:0.85rem"><strong>Inject &rarr; persist &rarr; read back:</strong> ADD_PROMO &rarr; <code>promotionsStore.i(account).b(&hellip;)</code> &rarr; FETCH_PROMOTIONS &rarr; SYNC eligibility.</div>
+</div>
+<div class="fig-panel" data-panel="destroy" hidden>
+<dl class="ds-kv">
+<dt><code>DELETE_PROMOS</code></dt><dd>Removes promotions by ID list. <span class="ds-pill bad">hidden</span> <span class="ds-pill bad">destructive</span></dd>
+<dt><code>CLEAR_COUNTERS</code></dt><dd>Wipes analytics counters + visual element stores. <span class="ds-pill warn">declared</span> <span class="ds-pill bad">destructive</span></dd>
+<dt><code>CLEAR_EVAL_RESULTS</code></dt><dd>Erases evaluation result data. <span class="ds-pill bad">hidden</span> <span class="ds-pill bad">destructive</span></dd>
+</dl>
+<p class="ds-caption">No permission gate, no confirmation dialog, no rate limiting. A zero-permission app on the device can erase GrowthKit state with one broadcast.</p>
+</div>
+<div class="fig-panel" data-panel="hidden" hidden>
+<dl class="ds-kv">
+<dt>Declared &middot; 7</dt><dd><code>GET_REGISTRATION_STATE</code> <code>FETCH_PROMOTIONS</code> <code>FETCH_EVAL_RESULTS</code> <code>ADD_PROMO</code> <code>ADD_PREVIEW_PROMO</code> <code>CLEAR_COUNTERS</code> <code>SYNC</code></dd>
+<dt>Hidden &middot; 3</dt><dd class="is-bad"><code>DELETE_PROMOS</code> <code>FETCH_COUNTERS</code> <code>CLEAR_EVAL_RESULTS</code></dd>
+<dt>Reachability</dt><dd class="is-muted">Hidden actions are not in the manifest intent-filter, so implicit broadcasts miss them &mdash; but an explicit intent naming the component invokes them as normal.</dd>
+<dt>Scanner blind spot</dt><dd class="is-muted">aapt / manifest parsers enumerate seven actions. Decompiling the onReceive() switch reveals all ten.</dd>
+</dl>
+</div>
+</div>
+<div class="fig-foot">Component lives in the GNP SDK&rsquo;s internal.debug namespace. Every action is reachable with zero permissions.</div>
+</div>
+
+### Read Surface - Confidentiality
 
 Three actions return serialized internal state through `PendingResult.setResultExtras()`:
 
@@ -112,6 +163,21 @@ if (!krx.c()) {
 ```
 
 When the flag is `false` (current production state), every action returns `resultCode = -2` and terminates. The receiver is effectively inert.
+
+<div class="fig">
+<div class="fig-head">
+<span class="fig-head-title"><span class="nf nf-md-toggle_switch" aria-hidden="true"></span> Phenotype flag 45628136 &middot; server-side circuit breaker</span>
+<span class="fig-head-meta">evaluated at runtime &middot; krz.c() &rarr; ebo.bI()</span>
+</div>
+<div class="fig-body">
+<div class="ds-row">
+<div class="ds-node is-ok"><strong><span class="nf nf-md-shield_check" aria-hidden="true"></span> Flag = false &middot; today</strong><small>Every broadcast returns resultCode = -2 and finishes. The receiver is inert in production.</small></div>
+<span class="ds-arrow">&harr;</span>
+<div class="ds-node is-bad"><strong><span class="nf nf-md-alert" aria-hidden="true"></span> Flag = true &middot; one config push</strong><small>All ten actions go live across every Family Link install at once. No Play Store update, no APK change.</small></div>
+</div>
+</div>
+<div class="fig-foot">A remote boolean replaces android:exported=&quot;false&quot;. The component is already in production &mdash; only the flag stands between the surface and the device.</div>
+</div>
 
 But here is the critical architectural observation: **this is a server-configurable exposure, not a build-time-disarmed debug component**. The receiver exists in every production Family Link APK. Its behavior is determined not by a `BuildConfig.DEBUG` check compiled into the bytecode, but by a remote configuration server that Google controls. If that flag value is ever changed — through a configuration error, a staging-to-production promotion mistake, or an intentional operational decision — every Family Link installation on every device becomes exploitable simultaneously, without any application update.
 
