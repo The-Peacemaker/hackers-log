@@ -18,6 +18,26 @@ export default function Header() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Publish the real header height as a CSS variable so full-screen layouts
+    // (hero, mobile shells) can size themselves to the exact remaining viewport.
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (!header) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const h = header.getBoundingClientRect().height;
+      if (h > 0) root.style.setProperty('--header-h', `${Math.round(h * 100) / 100}px`);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(header);
+    window.addEventListener('resize', sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const typing =

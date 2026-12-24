@@ -130,25 +130,29 @@ export default function Dashboard({ posts, logs, categories, projects }: Dashboa
         <div className="hv2-poster">
           <h1 className="hv2-title fade-up" style={{ ['--i' as string]: 1 }}>
             <span className="hv2-title-line hv2-title-line--1">Benedict</span>
-            <span className="hv2-title-line hv2-title-line--2">Chacko Mathew</span>
+            <span className="hv2-title-line hv2-title-line--2">
+              <span className="hv2-word">Chacko</span> <span className="hv2-word">Mathew</span>
+            </span>
           </h1>
         </div>
 
-        <div className="hv2-figcaption">
-          <span>
-            Fig. 01 <span aria-hidden="true">/</span> <b>Field notebook</b> &mdash; security research,
-            systems, applied cryptography
-          </span>
-          <span className="accent">2026 &middot; Vol. 01 &middot; Kerala, IN</span>
-        </div>
+        <div className="hv2-bottom">
+          <div className="hv2-figcaption">
+            <span>
+              Fig. 01 <span aria-hidden="true">/</span> <b>Field notebook</b> &mdash; security research,
+              systems, applied cryptography
+            </span>
+            <span className="accent">2026 &middot; Vol. 01 &middot; Kerala, IN</span>
+          </div>
 
-        <div className="hv2-strip">
-          {archiveStats.map(stat => (
-            <div className="hv2-stat" key={stat.label}>
-              <span className="hv2-stat-value">{stat.value}</span>
-              <span className="hv2-stat-label">{stat.label}</span>
-            </div>
-          ))}
+          <div className="hv2-strip">
+            {archiveStats.map(stat => (
+              <div className="hv2-stat" key={stat.label}>
+                <span className="hv2-stat-value">{stat.value}</span>
+                <span className="hv2-stat-label">{stat.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

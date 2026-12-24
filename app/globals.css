@@ -9106,3 +9106,700 @@ html, body { overflow-x: clip; }
   line-height: 1;
   color: var(--foreground);
 }
+
+/* ═══ V11 — MOBILE NAV + 320px HEADER FIT ═══ */
+@media (max-width: 960px) {
+  .site-header-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 0.15rem 0;
+  }
+  .brand { order: 1; }
+  .header-actions { order: 2; margin-left: auto; }
+  .site-nav {
+    display: flex;
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    margin-top: 0.35rem;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    padding: 0.15rem 0 0.2rem;
+  }
+  .site-nav a {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.35rem;
+    padding: 0.58rem 0.25rem;
+    font-size: 0.57rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .site-nav a.is-active::after {
+    left: 26%;
+    right: 26%;
+    bottom: 0.15rem;
+    height: 1.5px;
+  }
+  html { scroll-padding-top: 7.4rem; }
+  .home-section { scroll-margin-top: 7.4rem; }
+  .prose h1, .prose h2, .prose h3, .prose h4 { scroll-margin-top: 8.4rem; }
+  .comments-section { scroll-margin-top: 8.4rem; }
+}
+
+@media (max-width: 360px) {
+  .site-header-inner { gap: 0.3rem; }
+  .brand { gap: 0.4rem; }
+  .brand-name { font-size: 0.88rem; letter-spacing: 0.01em; }
+  .brand-mark--logo { width: 2rem !important; height: 2rem !important; }
+  .header-actions { gap: 0.1rem; }
+  .icon-btn, .theme-toggle, .search-trigger, .contact-pill {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+  }
+  .icon-btn svg, .search-trigger svg { width: 0.95rem; height: 0.95rem; }
+  .site-nav a { padding-inline: 0.1rem; font-size: 0.54rem; letter-spacing: 0.07em; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   V12 — FULL-SCREEN POSTER HERO FOR EVERY DEVICE
+   + ARTICLE / MOBILE TOUCH POLISH
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --page-gutter: clamp(1.15rem, 4vw, 4.25rem);
+  --header-h: 62px;
+}
+/* SSR fallbacks that match the real compact header heights (JS keeps it exact) */
+@media (max-width: 360px) {
+  :root { --header-h: 96px; }
+}
+@media (min-width: 361px) and (max-width: 720px) {
+  :root { --header-h: 93px; }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  :root { --header-h: 100px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --header-h: 42px; }
+}
+.site-wrap,
+.site-wrap--narrow {
+  padding-inline: var(--page-gutter);
+}
+
+/* Base (landscape / desktop): the hero is exactly one viewport tall */
+.home-hero-v2 {
+  --hero-h: calc(100vh - var(--header-h, 62px));
+  --hero-title-h: calc(var(--hero-h) - 16.5rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--hero-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+@supports (height: 100svh) {
+  .home-hero-v2 {
+    --hero-h: calc(100svh - var(--header-h, 62px));
+  }
+}
+.home-hero-v2 > .hv2-top {
+  flex: none;
+  padding-block: clamp(0.7rem, 1.5vh, 1.05rem);
+}
+.home-hero-v2 > .hv2-bottom {
+  display: contents;
+}
+.home-hero-v2 .hv2-figcaption,
+.home-hero-v2 .hv2-strip {
+  position: relative;
+  z-index: 1;
+}
+.hv2-poster {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  width: auto;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding-block: clamp(0.8rem, 2.6vh, 2.6rem);
+  container-type: inline-size;
+  container-name: hvposter;
+}
+.hv2-title {
+  width: 100%;
+  margin: 0;
+  line-height: 0;
+}
+.hv2-title-line {
+  display: block;
+  white-space: nowrap;
+}
+/* Both lines are sized to span the full viewport width edge-to-edge. */
+.hv2-title-line--1 {
+  font-size: min(30.05cqw, max(2.2rem, calc(var(--hero-title-h) / 1.262)));
+  line-height: 0.78;
+  letter-spacing: -0.008em;
+}
+.hv2-title-line--2 {
+  margin-top: 0.035em;
+  font-size: min(15.84cqw, max(1.2rem, calc(var(--hero-title-h) / 2.395)));
+  line-height: 0.84;
+  letter-spacing: -0.004em;
+}
+.hv2-title-line--2 .hv2-word {
+  display: inline;
+}
+.hv2-figcaption {
+  flex: none;
+  margin-top: 0;
+  padding-top: 0.65rem;
+  padding-bottom: 0.6rem;
+}
+.hv2-strip {
+  flex: none;
+  margin-top: 0;
+}
+
+/* Registration marks framed to the reading column */
+.hv2-poster::before,
+.hv2-poster::after {
+  content: '+';
+  position: absolute;
+  z-index: 2;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--border-strong);
+  opacity: 0.95;
+  pointer-events: none;
+}
+.hv2-poster::before {
+  top: clamp(0.55rem, 1.6vh, 1.1rem);
+  left: calc(var(--page-gutter) + 0.1rem);
+  right: auto;
+}
+.hv2-poster::after {
+  bottom: clamp(0.55rem, 1.6vh, 1.1rem);
+  right: calc(var(--page-gutter) + 0.1rem);
+  left: auto;
+}
+
+/* ── Portrait phones + tablets: name stacks into a three-line poster ── */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .home-hero-v2 {
+    --hero-title-h: calc(var(--hero-h) - 19rem);
+  }
+  .hv2-poster {
+    padding-block: clamp(0.7rem, 2.2vh, 2rem);
+  }
+  .hv2-title-line--1 {
+    font-size: min(30.05cqw, max(2rem, calc(var(--hero-title-h) / 2.67)));
+  }
+  .hv2-title-line--2 {
+    margin-top: 0;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--accent);
+    -webkit-text-fill-color: currentColor;
+    animation: hvLineIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    line-height: 0;
+  }
+  .hv2-title-line--2 .hv2-word {
+    display: block;
+    white-space: nowrap;
+    letter-spacing: -0.006em;
+    line-height: 0.82;
+  }
+  .hv2-title-line--2 .hv2-word:nth-child(1) {
+    margin-top: 0.03em;
+    font-size: min(35.04cqw, max(1.5rem, calc(var(--hero-title-h) / 2.29)));
+  }
+  .hv2-title-line--2 .hv2-word:nth-child(2) {
+    font-size: min(31.25cqw, max(1.4rem, calc(var(--hero-title-h) / 2.57)));
+  }
+  /* Watermark comes back as a ghost emblem behind the stacked name */
+  .home-hero-v2 > .hv2-watermark {
+    display: block;
+    top: auto;
+    bottom: 22%;
+    right: -16vw;
+    width: min(98vw, 30rem);
+    height: min(98vw, 30rem);
+    opacity: 0.055;
+  }
+  .home-hero-v2::before {
+    -webkit-mask-image: radial-gradient(ellipse 88% 72% at 55% 48%, #000 0%, transparent 82%);
+    mask-image: radial-gradient(ellipse 88% 72% at 55% 48%, #000 0%, transparent 82%);
+  }
+  .home-hero-v2::after {
+    top: 24%;
+    right: -28%;
+    width: min(108vw, 60rem);
+    height: min(100vw, 48rem);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .home-hero-v2 {
+    --hero-title-h: calc(var(--hero-h) - 17.5rem);
+  }
+}
+
+/* Compact phone stats: 3 + 2 layout on two tidy rows */
+@media (max-width: 600px) {
+  .hv2-top {
+    padding-block: 0.4rem 0.36rem;
+    gap: 0.25rem 0.75rem;
+  }
+  .hv2-top .eyebrow {
+    font-size: 0.53rem;
+    line-height: 1.42;
+    letter-spacing: 0.1em;
+  }
+  .hv2-clock {
+    font-size: 0.54rem;
+  }
+  .hv2-rss-link {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.52rem;
+  }
+  .hv2-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hv2-stat,
+  .hv2-stat + .hv2-stat {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 0.46rem 0.5rem 0.46rem 0;
+    gap: 0.2rem;
+  }
+  .hv2-stat:nth-child(-n + 3) {
+    grid-column: span 2;
+    border-top: 0;
+    padding-top: 0.55rem;
+  }
+  .hv2-stat:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .hv2-stat:nth-child(2),
+  .hv2-stat:nth-child(3),
+  .hv2-stat:nth-child(5) {
+    border-left: 1px solid var(--border);
+    padding-left: 0.6rem;
+  }
+  .hv2-stat-value {
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
+  }
+  .hv2-stat-label {
+    font-size: 0.46rem;
+    letter-spacing: 0.1em;
+    line-height: 1.38;
+  }
+  .hv2-figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.22rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.38rem;
+    font-size: 0.48rem;
+    letter-spacing: 0.1em;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 360px) {
+  .home-hero-v2 { --hero-title-h: calc(var(--hero-h) - 16.6rem); }
+  .hv2-stat-label { font-size: 0.43rem; letter-spacing: 0.07em; }
+  .hv2-top .eyebrow { font-size: 0.5rem; letter-spacing: 0.08em; }
+  .hv2-figcaption { font-size: 0.44rem; letter-spacing: 0.07em; }
+}
+
+/* ── Short landscape phones: two-column poster (name | stats) ── */
+@media (orientation: landscape) and (max-height: 540px) {
+  .home-hero-v2 {
+    --hero-title-h: calc(var(--hero-h) - 3.2rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(0.85rem, 2.6vw, 1.8rem);
+    padding-bottom: 0.35rem;
+  }
+  .home-hero-v2 > .hv2-top {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-block: 0.34rem 0.3rem;
+  }
+  .home-hero-v2 .hv2-poster {
+    grid-column: 1;
+    grid-row: 2;
+    margin-inline: 0;
+    padding-block: 0.3rem 0.2rem;
+    justify-content: center;
+    align-self: stretch;
+    min-width: 0;
+  }
+  .hv2-title-line--1 {
+    font-size: min(30.05cqw, max(1.6rem, calc(var(--hero-title-h) / 1.27)));
+  }
+  .hv2-title-line--2 {
+    margin-top: 0.03em;
+    font-size: min(15.84cqw, max(0.95rem, calc(var(--hero-title-h) / 2.41)));
+  }
+  .home-hero-v2 > .hv2-bottom {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.4rem;
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0.35rem 0.1rem;
+  }
+  .hv2-figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.18rem;
+    padding-block: 0.3rem 0.25rem;
+    font-size: 0.47rem;
+    letter-spacing: 0.09em;
+    line-height: 1.5;
+  }
+  .hv2-strip {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 0;
+  }
+  .hv2-stat,
+  .hv2-stat + .hv2-stat {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.28rem 0;
+    border-left: 0 !important;
+    border-top: 1px solid var(--border);
+  }
+  .hv2-stat:first-child {
+    border-top: 0;
+  }
+  .hv2-stat-value {
+    font-size: clamp(1.15rem, 6vh, 1.8rem);
+    flex: none;
+  }
+  .hv2-stat-label {
+    font-size: 0.45rem;
+    letter-spacing: 0.09em;
+    line-height: 1.3;
+    text-align: right;
+  }
+  .home-hero-v2 > .hv2-watermark {
+    display: none;
+  }
+  .home-hero-v2::before {
+    background-size: 3.5rem 3.5rem;
+  }
+
+  /* single-row compact header so the hero owns the screen */
+  .site-header-inner {
+    flex-wrap: nowrap;
+    min-height: 0;
+    padding-block: 0.28rem;
+    gap: 0.55rem;
+  }
+  .brand {
+    order: 1;
+    gap: 0.4rem;
+  }
+  .brand-mark--logo {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
+  .brand-name {
+    font-size: 0.96rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .site-nav {
+    order: 2;
+    display: flex;
+    flex-direction: row;
+    width: auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border-top: 0;
+    gap: 0.1rem;
+  }
+  .site-nav a {
+    flex: 0 0 auto;
+    min-height: 2rem;
+    padding: 0.38rem 0.48rem;
+    font-size: 0.51rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .site-nav a.is-active::after {
+    left: 0.42rem;
+    right: 0.42rem;
+    bottom: 0.02rem;
+    height: 1.5px;
+  }
+  .header-actions {
+    order: 3;
+    margin-left: 0;
+    gap: 0.12rem;
+  }
+  .header-actions .header-github {
+    display: none !important;
+  }
+  .search-trigger {
+    width: auto !important;
+    min-width: 2rem;
+    height: 2rem !important;
+    padding: 0 0.5rem !important;
+    gap: 0.3rem;
+  }
+  .search-trigger span {
+    display: inline;
+    font-size: 0.48rem;
+  }
+  .search-trigger kbd {
+    display: none;
+  }
+  .theme-toggle,
+  .contact-pill {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
+  .contact-pill {
+    padding: 0 !important;
+    justify-content: center;
+    gap: 0;
+  }
+  .contact-pill span {
+    display: none;
+  }
+  .contact-pill svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 779px) {
+  .home-hero-v2 > .hv2-top {
+    justify-content: flex-end;
+  }
+  .home-hero-v2 > .hv2-top .eyebrow {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 640px) {
+  .brand-name {
+    font-size: 0.88rem;
+  }
+  .site-nav a {
+    padding-inline: 0.36rem;
+    font-size: 0.48rem;
+  }
+  .search-trigger {
+    width: 2rem !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+  .search-trigger span {
+    display: none;
+  }
+}
+
+/* ── Comfortable touch targets on phones / tablets ── */
+@media (max-width: 960px) {
+  .toc-mobile summary {
+    min-height: 3rem;
+    padding-block: 0.9rem;
+  }
+  .toc-mobile .toc-link {
+    min-height: 2.6rem;
+    align-items: center;
+    padding-block: 0.55rem;
+    font-size: 0.84rem;
+  }
+  .toc-mobile .toc-link .toc-num {
+    padding-top: 0;
+  }
+}
+@media (max-width: 720px) {
+  .article-topbar {
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.15rem;
+  }
+  .route-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    padding-block: 0.5rem;
+    font-size: 0.62rem;
+  }
+  .text-btn {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.62rem;
+  }
+  .byline-actions {
+    gap: 0.45rem;
+  }
+  .submit-btn {
+    min-height: 2.5rem;
+    padding: 0.6rem 0.95rem;
+  }
+  .comment-identity {
+    min-height: 2.6rem;
+  }
+  .comment-identity input {
+    min-height: 1.6rem;
+  }
+  .reaction-btn {
+    min-width: 2.55rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.35rem;
+  }
+  .reactions-grid {
+    gap: 0.2rem 0.35rem;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .hv2-top-right {
+    gap: 0.35rem 0.6rem;
+  }
+}
+
+/* V12b — comfortable tap targets without bloating the layout */
+@media (max-width: 720px) {
+  .icon-btn,
+  .theme-toggle,
+  .search-trigger,
+  .contact-pill {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+  }
+  .icon-btn svg,
+  .theme-toggle svg,
+  .search-trigger svg,
+  .contact-pill svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .contact-pill {
+    padding: 0 !important;
+    justify-content: center;
+  }
+  .nav-pill {
+    min-height: 2.4rem;
+    padding: 0.5rem 0.78rem;
+  }
+  .project-links {
+    gap: 0.1rem 0.9rem;
+  }
+  .project-links a {
+    min-height: 2.25rem;
+    padding-block: 0.35rem;
+  }
+  .author-links {
+    gap: 0.1rem 0.95rem;
+  }
+  .author-links a {
+    min-height: 2.25rem;
+    padding-block: 0.35rem;
+  }
+  .fig-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.4rem;
+    padding: 0.5rem 0.72rem;
+  }
+  .hv2-top .hv2-rss-link {
+    position: relative;
+  }
+  .hv2-top .hv2-rss-link::before {
+    content: '';
+    position: absolute;
+    inset: -9px -10px;
+  }
+  .copy-code-btn {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.65rem;
+  }
+  .heading-anchor {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-block: -0.5rem;
+    margin-right: -0.55rem;
+    opacity: 0.42;
+  }
+  .footer-nav {
+    gap: 0.1rem 1rem;
+  }
+  .footer-nav a {
+    min-height: 2.25rem;
+    padding-block: 0.35rem;
+  }
+  .footer-tools button {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.25rem;
+  }
+  .toc-top {
+    min-height: 2.5rem;
+    padding-block: 0.5rem;
+  }
+  .dialog-close {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (max-width: 360px) {
+  .icon-btn,
+  .theme-toggle,
+  .search-trigger,
+  .contact-pill {
+    width: 2.35rem !important;
+    height: 2.35rem !important;
+  }
+  .brand-name {
+    font-size: 0.88rem;
+  }
+}
+/* Keep the short-landscape header compact even on narrow phones */
+@media (orientation: landscape) and (max-height: 540px) {
+  .icon-btn,
+  .theme-toggle,
+  .search-trigger,
+  .contact-pill {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
+  .icon-btn svg,
+  .theme-toggle svg,
+  .search-trigger svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+  .contact-pill svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 640px) {
+  .search-trigger {
+    width: 2rem !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+}
