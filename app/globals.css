@@ -9571,3 +9571,50 @@ html, body { overflow-x: clip; }
   }
   .search-trigger span { display: none; }
 }
+
+/* ═══ Sliding red underline for the primary nav (scroll-spy) ═══ */
+.site-nav {
+  position: relative;
+}
+.site-nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0.2rem;
+  height: 2px;
+  width: var(--nav-w, 0px);
+  transform: translateX(var(--nav-x, 0px));
+  background: var(--accent);
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform, width;
+}
+.site-nav.has-indicator .site-nav-indicator {
+  opacity: 1;
+}
+.site-nav.has-indicator a.is-active::after {
+  opacity: 0;
+}
+.site-nav.is-animated .site-nav-indicator {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 960px) {
+  .site-nav-indicator {
+    bottom: 0.35rem;
+    height: 1.5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .site-nav-indicator {
+    bottom: 0.02rem;
+    height: 1.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav.is-animated .site-nav-indicator {
+    transition: none;
+  }
+}

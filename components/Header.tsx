@@ -2,20 +2,32 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CommandPalette from '@/components/CommandPalette';
 import LogoMark from '@/components/LogoMark';
 import ThemeToggleButton from '@/components/ThemeToggleButton';
 
-const navItems = [
-  { href: '/', label: 'Writings', match: (p: string) => p === '/' || p.startsWith('/blog') },
-  { href: '/#projects', label: 'Projects', match: () => false },
-  { href: '/#notes', label: 'Field Notes', match: () => false },
+type NavKey = 'writings' | 'projects' | 'notes';
+
+const navItems: { href: string; label: string; key: NavKey }[] = [
+  { href: '/', label: 'Writings', key: 'writings' },
+  { href: '/#projects', label: 'Projects', key: 'projects' },
+  { href: '/#notes', label: 'Field Notes', key: 'notes' },
 ];
+
+const sectionIds: Record<NavKey, string> = {
+  writings: 'writings',
+  projects: 'projects',
+  notes: 'notes',
+};
 
 export default function Header() {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<NavKey>('writings');
   const pathname = usePathname();
+  const isHome = pathname === '/';
+  const navRef = useRef<HTMLElement | null>(null);
+  const navAnimatedRef = useRef(false);
 
   useEffect(() => {
     // Publish the real header height as a CSS variable so full-screen layouts
@@ -36,6 +48,120 @@ export default function Header() {
       window.removeEventListener('resize', sync);
     };
   }, []);
+
+  // Scroll-spy on the home page: the active nav item follows the section in view.
+  useEffect(() => {
+    if (!isHome) {
+      setActiveSection('writings');
+      return;
+    }
+    let frame = 0;
+
+    const compute = () => {
+      frame = 0;
+      const header = document.querySelector<HTMLElement>('.site-header');
+      const headerH = header ? header.getBoundingClientRect().height : 62;
+      const firstSection = document.getElementById(sectionIds.writings);
+      const rootStyle = getComputedStyle(document.documentElement);
+      const scrollPad = parseFloat(rootStyle.scrollPaddingTop) || 0;
+      const sectionMargin = firstSection ? parseFloat(getComputedStyle(firstSection).scrollMarginTop) || 0 : 0;
+      const anchorLanding = scrollPad + sectionMargin;
+      // Switch when a section heading crosses the upper third, and always be
+      // active immediately after an anchor jump lands below the sticky header.
+      const line = Math.max(headerH + Math.max(48, window.innerHeight * 0.26), anchorLanding + 6);
+
+      const doc = document.scrollingElement || document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        setActiveSection('notes');
+        return;
+      }
+
+      let current: NavKey = 'writings';
+      (Object.keys(sectionIds) as NavKey[]).forEach(key => {
+        const el = document.getElementById(sectionIds[key]);
+        if (el && el.getBoundingClientRect().top <= line) current = key;
+      });
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(compute);
+    };
+
+    compute();
+    const settle = window.setTimeout(compute, 200);
+    if (document.fonts?.ready) document.fonts.ready.then(onScroll).catch(() => {});
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('hashchange', onScroll);
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('hashchange', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [isHome]);
+
+  let activeKey: NavKey | null = null;
+  if (isHome) activeKey = activeSection;
+  else if (pathname.startsWith('/blog')) activeKey = 'writings';
+
+  // Slide the shared red underline to sit under the active nav item.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    let frame = 0;
+
+    const place = () => {
+      frame = 0;
+      const link = activeKey
+        ? nav.querySelector<HTMLElement>(`a[data-nav-key="${activeKey}"]`)
+        : null;
+      if (!link) {
+        nav.classList.remove('has-indicator');
+        nav.style.setProperty('--nav-w', '0px');
+        return;
+      }
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const shortLandscape = window.matchMedia('(orientation: landscape) and (max-height: 540px)').matches;
+      const compactNav = window.matchMedia('(max-width: 960px)').matches;
+      let inset: number;
+      if (shortLandscape) inset = 0.42 * rem;
+      else if (compactNav) inset = link.offsetWidth * 0.26;
+      else inset = 0.7 * rem;
+
+      const x = link.offsetLeft + inset;
+      const w = Math.max(0, link.offsetWidth - inset * 2);
+      nav.style.setProperty('--nav-x', `${x}px`);
+      nav.style.setProperty('--nav-w', `${w}px`);
+      nav.classList.add('has-indicator');
+      if (!navAnimatedRef.current) {
+        navAnimatedRef.current = true;
+        // Turn on transitions only after the first placement so it doesn't
+        // fly in from the left edge on page load.
+        requestAnimationFrame(() => nav.classList.add('is-animated'));
+      }
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+
+    schedule();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(nav);
+    nav.querySelectorAll('a').forEach(a => ro.observe(a));
+    window.addEventListener('resize', schedule);
+    const settle = window.setTimeout(schedule, 200);
+    if (document.fonts?.ready) document.fonts.ready.then(schedule).catch(() => {});
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener('resize', schedule);
+      ro.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [activeKey, pathname]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -71,20 +197,22 @@ export default function Header() {
             </span>
           </Link>
 
-          <nav className="site-nav" aria-label="Primary navigation">
+          <nav className="site-nav" aria-label="Primary navigation" ref={navRef}>
             {navItems.map(item => {
-              const active = item.label === 'Writings' && item.match(pathname);
+              const active = item.key === activeKey;
               return (
                 <Link
-                  key={item.label}
+                  key={item.key}
                   href={item.href}
+                  data-nav-key={item.key}
                   className={active ? 'is-active' : undefined}
-                  aria-current={active ? 'page' : undefined}
+                  aria-current={active ? (isHome ? 'location' : 'page') : undefined}
                 >
                   {item.label}
                 </Link>
               );
             })}
+            <span className="site-nav-indicator" aria-hidden="true" />
           </nav>
 
           <div className="header-actions">
