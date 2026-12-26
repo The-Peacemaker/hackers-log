@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
+import { getStore, type Store } from '@netlify/blobs';
 
 export const REACTION_TYPES = ['fire', 'interesting', 'insightful', 'accurate'] as const;
 export type ReactionType = (typeof REACTION_TYPES)[number];
@@ -34,10 +35,36 @@ function emptyStore(): StoreShape {
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 const STORE_FILE = path.join(DATA_DIR, 'interactions.json');
 const REDIS_KEY = 'benedicts-notebook:interactions:v1';
+const NETLIFY_STORE_NAME = 'benedicts-notebook';
+const NETLIFY_STORE_KEY = 'interactions-v1';
 
 const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
 const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 const useUpstash = Boolean(upstashUrl && upstashToken);
+
+let netlifyStore: Store | null = null;
+
+function useNetlifyBlobs(): boolean {
+  if (useUpstash) return false;
+  if (process.env.NETLIFY_BLOBS_CONTEXT) return true;
+  if ((globalThis as { netlifyBlobsContext?: unknown }).netlifyBlobsContext) return true;
+  return process.env.NETLIFY === 'true' || Boolean(process.env.SITE_ID);
+}
+
+function getNetlifyStore(): Store {
+  if (!netlifyStore) {
+    netlifyStore = getStore({ name: NETLIFY_STORE_NAME, consistency: 'strong' });
+  }
+  return netlifyStore;
+}
+
+async function readNetlifyStore(): Promise<StoreShape> {
+  const blob = await getNetlifyStore().getWithMetadata(NETLIFY_STORE_KEY, {
+    type: 'json',
+    consistency: 'strong',
+  });
+  return normalizeStore(blob?.data ?? null);
+}
 
 function emptyCounts(): ReactionCounts {
   return { fire: 0, interesting: 0, insightful: 0, accurate: 0 };
@@ -145,7 +172,9 @@ function withLock<T>(task: () => Promise<T>): Promise<T> {
 }
 
 async function loadStore(): Promise<StoreShape> {
-  return useUpstash ? readUpstash() : readFileStore();
+  if (useUpstash) return readUpstash();
+  if (useNetlifyBlobs()) return readNetlifyStore();
+  return readFileStore();
 }
 
 async function saveStore(store: StoreShape): Promise<void> {
@@ -154,6 +183,55 @@ async function saveStore(store: StoreShape): Promise<void> {
   } else {
     await writeFileStore(store);
   }
+}
+
+// Optimistic concurrency for Netlify Blobs. Netlify Functions can run in
+// parallel across isolated instances, so an in-process lock is not enough:
+// reads include the blob ETag and writes are conditional on that ETag, retrying
+// the whole read-modify-write when another instance wins the race.
+async function mutateNetlifyStore<T>(mutator: (store: StoreShape) => T): Promise<T> {
+  const blobs = getNetlifyStore();
+  const maxAttempts = 12;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const current = await blobs.getWithMetadata(NETLIFY_STORE_KEY, {
+      type: 'json',
+      consistency: 'strong',
+    });
+    const store = normalizeStore(current?.data ?? null);
+    const result = mutator(store);
+    const options = current?.etag
+      ? { onlyIfMatch: current.etag }
+      : { onlyIfNew: true };
+    const write = await blobs.setJSON(NETLIFY_STORE_KEY, store, options);
+    if (write.modified) return result;
+
+    if (attempt > 0) {
+      await new Promise(resolve => setTimeout(resolve, 20 * (attempt + 1)));
+    }
+  }
+
+  throw new Error('FAILED_TO_PERSIST_INTERACTIONS');
+}
+
+async function mutateStore<T>(mutator: (store: StoreShape) => T): Promise<T> {
+  if (useUpstash) {
+    return withLock(async () => {
+      const store = await readUpstash();
+      const result = mutator(store);
+      await writeUpstash(store);
+      return result;
+    });
+  }
+  if (useNetlifyBlobs()) {
+    return mutateNetlifyStore(mutator);
+  }
+  return withLock(async () => {
+    const store = await readFileStore();
+    const result = mutator(store);
+    await saveStore(store);
+    return result;
+  });
 }
 
 export async function getPostInteractions(slug: string): Promise<{
@@ -173,11 +251,9 @@ export async function getViews(slug: string): Promise<number> {
 }
 
 export async function incrementViews(slug: string): Promise<number> {
-  return withLock(async () => {
-    const store = await loadStore();
+  return mutateStore(store => {
     const next = Math.min(999_999_999, (store.views[slug] || 0) + 1);
     store.views[slug] = next;
-    await saveStore(store);
     return next;
   });
 }
@@ -187,14 +263,12 @@ export async function adjustReaction(
   type: ReactionType,
   action: 'add' | 'remove'
 ): Promise<ReactionCounts> {
-  return withLock(async () => {
-    const store = await loadStore();
+  return mutateStore(store => {
     const current = store.reactions[slug] || emptyCounts();
     const delta = action === 'add' ? 1 : -1;
     const next = Math.min(1_000_000, Math.max(0, current[type] + delta));
     const updated: ReactionCounts = { ...current, [type]: next };
     store.reactions[slug] = updated;
-    await saveStore(store);
     return updated;
   });
 }
@@ -224,8 +298,7 @@ export async function addComment(
   const body = sanitizeCommentBody(input.body);
   if (!body) throw new Error('COMMENT_EMPTY');
 
-  return withLock(async () => {
-    const store = await loadStore();
+  return mutateStore(store => {
     const list = store.comments[slug] || [];
     let parentId: string | null = null;
     if (input.parentId) {
@@ -244,7 +317,6 @@ export async function addComment(
       parentId,
     };
     store.comments[slug] = [...list, entry];
-    await saveStore(store);
     return entry;
   });
 }
