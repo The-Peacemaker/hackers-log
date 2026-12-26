@@ -3,6 +3,7 @@ import { addComment, getPostInteractions, sanitizeCommentBody } from '@/lib/inte
 import { clientKey, postExists, rateLimit } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export async function GET(
   _request: Request,

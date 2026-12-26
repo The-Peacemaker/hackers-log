@@ -51,9 +51,18 @@ function useNetlifyBlobs(): boolean {
   return process.env.NETLIFY === 'true' || Boolean(process.env.SITE_ID);
 }
 
+const noStoreFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, cache: 'no-store' });
+
 function getNetlifyStore(): Store {
   if (!netlifyStore) {
-    netlifyStore = getStore({ name: NETLIFY_STORE_NAME, consistency: 'strong' });
+    // Route handlers on Netlify can otherwise let Next.js' fetch cache pin the
+    // first blob read for the lifetime of a deployment. Always bypass it.
+    netlifyStore = getStore({
+      name: NETLIFY_STORE_NAME,
+      consistency: 'strong',
+      fetch: noStoreFetch,
+    });
   }
   return netlifyStore;
 }

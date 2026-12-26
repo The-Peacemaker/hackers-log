@@ -3,6 +3,7 @@ import { adjustReaction, isValidReactionType } from '@/lib/interactions';
 import { clientKey, postExists, rateLimit } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 export async function POST(
   request: Request,
