@@ -61,11 +61,17 @@ async function getShiki() {
   return shikiHighlighter;
 }
 
-function renderMath(content: string): string {
+function renderMath(content: string): { content: string; expressions: string[] } {
+  const expressions: string[] = [];
+  const store = (html: string) => {
+    const token = `@@LETHEMATH${expressions.length}@@`;
+    expressions.push(html);
+    return token;
+  };
   // Display math: $$...$$
   let result = content.replace(/\$\$([\s\S]*?)\$\$/g, (_, eq) => {
     try {
-      return katex.renderToString(eq.trim(), { displayMode: true, throwOnError: false });
+      return store(katex.renderToString(eq.trim(), { displayMode: true, throwOnError: false }));
     } catch {
       return `<div class="katex-error">${eq}</div>`;
     }
@@ -73,12 +79,12 @@ function renderMath(content: string): string {
   // Inline math: $...$ (avoiding $$ cases already handled)
   result = result.replace(/(?<!\$)\$([^\n$]+?)\$(?!\$)/g, (_, eq) => {
     try {
-      return katex.renderToString(eq.trim(), { displayMode: false, throwOnError: false });
+      return store(katex.renderToString(eq.trim(), { displayMode: false, throwOnError: false }));
     } catch {
       return `$${eq}$`;
     }
   });
-  return result;
+  return { content: result, expressions };
 }
 
 // Compile custom elements: Callouts & Footnotes
@@ -86,8 +92,12 @@ async function parseAndHighlight(markdownContent: string): Promise<{ html: strin
   const toc: { id: string; text: string; level: number }[] = [];
   const footnotes: { id: string; text: string }[] = [];
 
-  // 0. Render KaTeX math before other processing
-  let processed = renderMath(markdownContent);
+  // 0. Render KaTeX math before other processing. Keep each expression behind
+  // a plain-text token until after Marked runs: underscores and asterisks in
+  // KaTeX output (MathML annotations, classes) would otherwise be parsed as
+  // Markdown emphasis, corrupting the HTML and breaking hydration.
+  const math = renderMath(markdownContent);
+  let processed = math.content;
 
   // 1. Parse callouts :::type\n content \n:::
   processed = processed.replace(/:::(insight|warning|experiment|interesting)\r?\n([\s\S]*?)\r?\n:::/g, (match, type, content) => {
@@ -155,6 +165,20 @@ async function parseAndHighlight(markdownContent: string): Promise<{ html: strin
 
   markedInstance.use({ renderer });
   let html = await markedInstance.parse(processed);
+
+  // Restore KaTeX HTML untouched by the Markdown parser.
+  if (math.expressions.length > 0) {
+    html = html.replace(/@@LETHEMATH(\d+)@@/g, (match, index) => {
+      const htmlForMath = math.expressions[Number(index)];
+      return htmlForMath === undefined ? match : htmlForMath;
+    });
+  }
+
+  // Wrap wide tables so they scroll inside their own container on phones
+  // instead of widening the layout viewport.
+  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (match) => {
+    return `<div class="table-scroll">${match}</div>`;
+  });
 
   // 4. Append Footnotes at the bottom if any exist
   if (footnotes.length > 0) {

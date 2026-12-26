@@ -343,7 +343,7 @@ function initLetheDemo(root: HTMLElement) {
       setText(fileMessage, 'Access denied. Cryptographic key has been destroyed.');
       fileMessage?.classList.add('is-dead');
       setText(caption, 'buffer zeroed · slot wiped · noise remains');
-      setText(status, 'ERASED · NIST SP 800-88');
+      setText(status, 'ERASED · key zeroed + slot unlinked (prototype)');
       demo.dataset.state = 'erased';
     };
 

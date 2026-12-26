@@ -9618,3 +9618,80 @@ html, body { overflow-x: clip; }
     transition: none;
   }
 }
+
+/* ═══ V14 — long-form LETHE dossier: mobile tables, headings, equations ═══ */
+@media (max-width: 720px) {
+  .prose table {
+    white-space: normal;
+  }
+  .prose th,
+  .prose td,
+  .prose th code,
+  .prose td code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    position: relative;
+    padding-right: 2.4rem;
+  }
+  .prose .heading-anchor {
+    position: absolute;
+    right: 0;
+    top: 0.05em;
+    margin: 0;
+  }
+  .mem-legend li {
+    white-space: nowrap;
+  }
+  .prose .katex {
+    font-size: 1em;
+  }
+}
+/* ═══ V14b — readable scrolling tables for the dense LETHE dossier ═══ */
+.prose .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 1.8rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+.prose .table-scroll table {
+  margin: 0;
+  width: 100%;
+  display: table;
+  border-collapse: collapse;
+}
+.prose .table-scroll th,
+.prose .table-scroll td,
+.prose .table-scroll th code,
+.prose .table-scroll td code {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.prose .table-scroll th {
+  vertical-align: top;
+  white-space: nowrap;
+}
+.prose .table-scroll th:nth-child(2),
+.prose .table-scroll td:nth-child(2) {
+  min-width: 6.1rem;
+}
+@media (max-width: 720px) {
+  .prose .table-scroll {
+    margin: 1.4rem 0;
+  }
+  .prose .table-scroll table {
+    display: table;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+  }
+  .prose .table-scroll th,
+  .prose .table-scroll td {
+    padding-inline: 0.55rem;
+  }
+}
