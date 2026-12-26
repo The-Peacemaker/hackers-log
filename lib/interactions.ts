@@ -324,3 +324,23 @@ export async function addComment(
 export function isValidReactionType(value: unknown): value is ReactionType {
   return typeof value === 'string' && (REACTION_TYPES as readonly string[]).includes(value);
 }
+
+export async function debugStoreState(slug: string) {
+  const store = await loadStore();
+  return {
+    backend: useUpstash ? 'upstash' : useNetlifyBlobs() ? 'netlify' : 'file',
+    keys: Object.keys(store),
+    views: store.views,
+    reactions: store.reactions,
+    comments: store.comments[slug]?.length ?? 0,
+  };
+}
+
+export async function debugResetStore() {
+  return mutateStore(store => {
+    store.views = {};
+    store.reactions = {};
+    store.comments = {};
+    return { reset: true };
+  });
+}
